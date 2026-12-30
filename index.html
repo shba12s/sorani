@@ -1,0 +1,332 @@
+<!DOCTYPE html>
+<html lang="ckb">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="apple-touch-icon" href="ikon.png">
+<title>Bilde til sorani</title>
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Sorani">
+<style>
+body{color-scheme:light;--bg:#0d2b33;--ink:#10222a;--sun:#ffcf33;--red:#d81f2a;--green:#0a7a3f}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:#fff;font:20px/1.7 "Noto Sans Arabic","Noto Naskh Arabic",Tahoma,sans-serif;overflow-x:clip}
+button{font:inherit;color:var(--ink);border:0;padding:0;cursor:pointer;background:none;-webkit-tap-highlight-color:transparent}
+button:active{transform:scale(.95)}
+:focus-visible{outline:5px solid var(--sun);outline-offset:4px}
+svg{display:block;width:100%;height:100%;fill:none;stroke:currentColor;stroke-width:4;stroke-linecap:round;stroke-linejoin:round}
+.round{border-radius:50%;display:grid;place-items:center;flex:none}
+main{min-height:100%;max-width:720px;margin:auto;padding:16px;display:flex;flex-direction:column;gap:18px}
+section{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:28px}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute;width:0;height:0;pointer-events:none" aria-hidden="true"><defs>
+<symbol id="i-cam" viewBox="0 0 64 64"><path d="M8 20h11l5-8h16l5 8h11v32H8z"/><circle cx="32" cy="35" r="10"/></symbol>
+<symbol id="i-pic" viewBox="0 0 64 64"><rect x="8" y="12" width="48" height="40" rx="4"/><circle cx="22" cy="25" r="4"/><path d="M10 47l15-13 10 8 9-10 11 12"/></symbol>
+<symbol id="i-spk" viewBox="0 0 64 64"><path d="M10 25h10l14-12v38L20 39H10z"/><path d="M43 24q6 8 0 16M50 17q12 15 0 30"/></symbol>
+<symbol id="i-paper" viewBox="0 0 64 64"><path d="M14 6h26l10 10v42H14z"/><path d="M22 24h20M22 34h20M22 44h12"/></symbol>
+<symbol id="i-play" viewBox="0 0 64 64"><path fill="currentColor" d="M22 14l28 18-28 18z"/></symbol>
+<symbol id="i-pause" viewBox="0 0 64 64"><path stroke-width="10" d="M23 17v30M41 17v30"/></symbol>
+<symbol id="i-slow" viewBox="0 0 64 64"><path d="M10 42q2-22 20-22t20 22z"/><path d="M50 40q8 1 9-7t-8-6M18 42v8h7v-8M36 42v8h7v-8M30 20v22M18 31h25"/></symbol>
+<symbol id="i-cal" viewBox="0 0 64 64"><rect x="9" y="13" width="46" height="42" rx="4"/><path d="M9 26h46M21 8v10M43 8v10M20 36h2M31 36h2M42 36h2M20 46h2M31 46h2M42 46h2"/></symbol>
+<symbol id="i-next" viewBox="0 0 64 64"><path stroke-width="9" d="M24 14l18 18-18 18"/></symbol>
+<symbol id="i-prev" viewBox="0 0 64 64"><path stroke-width="9" d="M40 14L22 32l18 18"/></symbol>
+<symbol id="i-x" viewBox="0 0 64 64"><path stroke-width="7" d="M18 18l28 28M46 18L18 46"/></symbol>
+</defs></svg>
+
+<style>
+#help{--p:0;width:64px;height:64px;background:#fff;padding:13px;box-shadow:0 0 0 0 var(--sun)}
+#help.load{background:radial-gradient(#fff 62%,transparent 63%),conic-gradient(var(--sun) calc(var(--p)*360deg),#3b5961 0)}
+#play.wait{animation:beat .5s ease-in-out infinite alternate;opacity:.75}
+header{display:flex;justify-content:space-between;align-items:center;direction:ltr}
+#eng{display:flex;gap:16px;padding-right:6px}
+#eng button{width:56px;height:56px;font:700 26px system-ui,sans-serif;opacity:.45}
+#bc{background:#f28c28}#bg{background:#5aa2ff}
+#eng button[aria-pressed=true]{opacity:1;box-shadow:0 0 0 5px #fff}
+#src{font:14px system-ui,sans-serif;color:#c9d6da;margin:0;direction:ltr}
+</style>
+<main>
+<header><button id="help" class="round load" aria-label="گوێ لە ڕێنمایی بگرە"><svg aria-hidden="true"><use href="#i-spk"/></svg></button>
+  <div id="eng"><button id="bc" class="round" aria-label="Claude" aria-pressed="false">C</button><button id="bg" class="round" aria-label="Google" aria-pressed="true">G</button></div></header>
+
+<style>
+.hint{display:flex;align-items:center;gap:14px;direction:ltr}
+.hint svg{width:52px;height:52px}
+.hint svg.a{width:26px;height:26px}
+#shoot{width:min(68vw,42vh,300px);min-width:180px;aspect-ratio:1;background:var(--red);color:#fff;padding:14%;box-shadow:0 0 0 14px #fff}
+#pick{width:92px;height:92px;background:#fff;padding:18px;margin-top:6px}
+</style>
+<section id="home">
+  <div class="hint" aria-hidden="true">
+    <svg><use href="#i-paper"/></svg><svg class="a" viewBox="0 0 64 64"><path stroke-width="8" d="M14 12l24 20-24 20"/></svg>
+    <svg><use href="#i-cam"/></svg><svg class="a" viewBox="0 0 64 64"><path stroke-width="8" d="M14 12l24 20-24 20"/></svg>
+    <svg><use href="#i-spk"/></svg>
+  </div>
+  <button id="shoot" class="round" aria-label="وێنە بگرە"><svg aria-hidden="true"><use href="#i-cam"/></svg></button>
+  <button id="pick" class="round" aria-label="وێنەیەک هەڵبژێرە"><svg aria-hidden="true"><use href="#i-pic"/></svg></button>
+</section>
+<input id="fcam" type="file" accept="image/*" capture="environment" hidden>
+<input id="fpic" type="file" accept="image/*" hidden>
+
+<style>
+.frame{position:relative;overflow:hidden;border:8px solid #fff;border-radius:14px;background:#fff;max-width:100%}
+.frame img{display:block;max-width:100%;max-height:50vh}
+.frame i{position:absolute;left:0;right:0;top:0;height:14px;background:var(--red);animation:scan 1.8s ease-in-out infinite alternate}
+@keyframes scan{to{top:calc(100% - 14px)}}
+#cancel{width:84px;height:84px;background:#fff;padding:18px}
+</style>
+<section id="busy" hidden aria-live="polite">
+  <div class="frame"><img id="shot" alt=""><i></i></div>
+  <button id="cancel" class="round" aria-label="بیوەستێنە"><svg aria-hidden="true"><use href="#i-x"/></svg></button>
+</section>
+
+<style>
+#view{position:relative;overflow:hidden;border:6px solid #fff;border-radius:14px;background:#fff;max-width:100%;touch-action:manipulation;cursor:pointer}
+#pan{position:relative;transform-origin:0 0;transition:transform .5s}
+#pan img{display:block;max-width:100%;max-height:31vh;min-height:120px}
+#box{position:absolute;border-radius:16px;mix-blend-mode:multiply;background:rgba(255,207,51,.45);box-shadow:0 0 0 4px var(--sun),0 0 0 3000px rgba(8,24,30,.5);transition:left .6s,top .6s,width .6s,height .6s}
+.talk #box{animation:glow .9s ease-in-out infinite alternate}
+@keyframes glow{to{background:rgba(255,207,51,.95)}}
+#say{color:var(--ink);display:flex;align-items:center;gap:14px;direction:rtl;background:#fff;border-radius:14px;padding:10px 16px;width:100%;min-height:96px}
+#emo{font-size:58px;line-height:1.1;flex:none}
+#cap{font-size:20px;line-height:1.6;text-align:start}
+#dots{display:flex;gap:6px;width:100%;direction:ltr}
+#dots i{flex:1;height:10px;border-radius:5px;background:#fff}
+#dots i.on{background:var(--sun)}
+.bar{flex:none;display:flex;align-items:center;justify-content:center;gap:24px;width:100%;direction:ltr}
+#play{width:100px;height:100px;background:var(--green);color:#fff;padding:18px;box-shadow:0 0 0 7px #fff}
+#play.on{animation:beat 1.1s ease-in-out infinite alternate}
+@keyframes beat{to{box-shadow:0 0 0 14px #fff}}
+.side{width:72px;height:72px;background:#fff;padding:13px}
+#slowb[aria-pressed=true]{background:var(--sun)}
+#again{background:var(--red);color:#fff}
+#result{justify-content:flex-start;gap:14px}
+main{padding-top:8px}
+#note{color:var(--ink);direction:ltr;font:15px/1.45 system-ui,sans-serif;background:#fff;border-radius:12px;padding:12px 16px;margin:0;width:100%}
+</style>
+<section id="result" hidden>
+  <div id="view"><div id="pan"><img id="photo" alt=""><div id="box"></div></div></div>
+  <div id="dots" aria-hidden="true"></div>
+  <div id="say"><span id="emo" aria-hidden="true"></span><span id="cap"></span></div>
+  <div class="bar">
+    <button id="prev" class="side round" aria-label="پێشوو"><svg aria-hidden="true"><use href="#i-prev"/></svg></button>
+    <button id="play" class="round" aria-label="گوێ بگرە"><svg aria-hidden="true"><use href="#i-play"/></svg></button>
+    <button id="next" class="side round" aria-label="دواتر"><svg aria-hidden="true"><use href="#i-next"/></svg></button>
+  </div>
+  <div class="bar" style="gap:56px">
+    <button id="slowb" class="side round" aria-pressed="false" aria-label="هێواشتر"><svg aria-hidden="true"><use href="#i-slow"/></svg></button>
+    <button id="again" class="side round" aria-label="وێنەیەکی نوێ"><svg aria-hidden="true"><use href="#i-cam"/></svg></button>
+  </div>
+  <p id="src">Oversatt av Google Translate</p>
+</section>
+<p id="note" hidden></p>
+</main>
+
+<script src="config.js"></script>
+<script src="prep.js"></script>
+<script>
+{
+const $=i=>document.getElementById(i);
+// The access code comes after # in the address, so it stays with the icon on the Home Screen.
+const code=decodeURIComponent(location.hash.slice(1));
+const SAY={
+  help:"دوگمە سوورە گەورەکە دابگرە و وێنەی نووسینەکە بگرە. دواتر چاوەڕێ بکە، من بۆت دەخوێنمەوە.",
+  wait:"تکایە کەمێک چاوەڕێ بکە.",
+  none:"هیچ نووسینێکم نەبینی. تکایە لە نزیکەوە و لە شوێنێکی ڕووناک وێنەیەکی تر بگرە.",
+  fail:"ببورە، کارەکە سەرکەوتوو نەبوو. تکایە دووبارە هەوڵ بدەرەوە.",
+  unsure:"ئەم بەشە بە باشی ناخوێنرێتەوە. "
+};
+const ERR={nogoogle:"GOOGLE_KEY mangler hos Cloudflare.",noclaude:"ANTHROPIC_KEY mangler hos Cloudflare, så den oransje knappen virker ikke ennå.",claudekey:"Claude-nøkkelen virker ikke.",claudelimit:"Grensen for Claude er nådd. Prøv igjen senere.",claude:"Claude svarte ikke. Prøv igjen.",size:"Bildet er for stort.",
+  code:"Koden i lenken er feil eller mangler. Lyden kan testes uten kode.",origin:"Serveren godtar ikke denne nettsiden. Sjekk ALLOWED_ORIGIN.",setup:"Serveren mangler innstillinger hos Cloudflare.",
+  key:"Google-nøkkelen virker ikke, eller Cloud Translation API er ikke slått på.",limit:"Google-kvoten er brukt opp. Prøv igjen senere.",net:"Får ikke kontakt med serveren. Sjekk nettet og config.js.",
+  none:"Fant ingen tekst. Ta bildet nærmere, rett ovenfra og i bedre lys.",ocr:"Tekstleseren kunne ikke lastes. Sjekk nettet."};
+const show=v=>{for(const x of["home","busy","result"])$(x).hidden=x!==v};
+const note=t=>{$("note").textContent=t||"";$("note").hidden=!t};
+
+// ---- Voice: made on the phone by voice.js, played through one <audio> element that a tap has unlocked
+let voice="loading",nextId=0,slow=false,lines=[],cur=0,state="idle",run=0,play=0,clock,ctl;
+const jobs=new Map(),cache=new Map(),audio=new Audio();
+const tts=new Worker("voice.js");
+tts.onmessage=({data:d})=>{
+  if(d.type==="progress")$("help").style.setProperty("--p",d.part);
+  if(d.type==="ready"){voice="ready";$("help").classList.remove("load")}
+  if(d.type==="failed")broken(d.message);
+  if(d.type==="wav"){const j=jobs.get(d.id);jobs.delete(d.id);d.wav?j.ok(URL.createObjectURL(new Blob([d.wav],{type:"audio/wav"}))):j.no(d.error)}
+};
+tts.onerror=e=>broken(e.message);
+function broken(why){if(voice==="failed")return;voice="failed";$("help").classList.remove("load");for(const j of jobs.values())j.no(why);jobs.clear();
+  note("Til hjelper: Stemmen kunne ikke lastes, så appen er stille. Bruk Wi-Fi og åpne siden på nytt. ("+why+")")}
+function wav(text){
+  if(!cache.has(text))cache.set(text,new Promise((ok,no)=>{if(voice==="failed")return no("voice");jobs.set(++nextId,{ok,no});tts.postMessage({id:nextId,text})}));
+  return cache.get(text);
+}
+const SILENT="data:audio/wav;base64,UklGRiYAAABXQVZFZm10IBAAAAABAAEAwF0AAIC7AAACABAAZGF0YQIAAAAAAA==";
+let open=false;
+addEventListener("click",()=>{if(!open){open=true;audio.src=SILENT;audio.play().catch(()=>open=false)}},true);
+function stop(){play++;clearTimeout(clock);audio.pause();state="idle";icon()}
+// Plays one text. Resolves true when it was heard to the end, false when something newer took over.
+async function sound(text,began){
+  const me=play,url=await wav(text);
+  if(me!==play)return false;
+  audio.src=url;audio.playbackRate=slow?.75:1;audio.preservesPitch=true;
+  const end=new Promise((ok,no)=>{audio.onended=()=>ok(true);audio.onerror=()=>no("audio")});
+  await audio.play();if(me===play)began?.();
+  await end;return me===play;
+}
+async function say(k){stop();try{await sound(SAY[k])}catch{}}
+const words=l=>(l.unsure?SAY.unsure:"")+l.t;
+async function from(i){
+  stop();const me=play;
+  for(;i<lines.length&&me===play;i++){
+    mark(i);
+    if(voice==="failed"){ // without sound the light still moves at reading pace
+      state="speaking";icon();
+      await new Promise(r=>clock=setTimeout(r,1200+lines[i].t.length*(slow?120:85)));continue}
+    state="loading";icon();
+    const p=sound(words(lines[i]),()=>{state="speaking";icon()});
+    if(lines[i+1])wav(words(lines[i+1])).catch(()=>{});
+    try{if(!await p)return}
+    catch(e){if(me!==play)return;if(e?.name==="NotAllowedError"){state="idle";icon();return}if(voice!=="failed")note("Til hjelper: En setning kunne ikke leses opp. Se på teksten.")}
+  }
+  if(me===play){state="idle";icon()}
+}
+
+// ---- Showing the lines
+function draw(){$("dots").replaceChildren(...lines.map(()=>document.createElement("i")));mark(0)}
+function mark(i){
+  const l=lines[i];if(!l)return;cur=i;
+  const E=$("emo");
+  // Calendar emoji show a fixed date that could be mistaken for the real one.
+  if(l.e==="📅")E.innerHTML='<svg style="width:62px;height:62px"><use href="#i-cal"/></svg>';else E.textContent=l.e;
+  $("cap").textContent=(l.unsure?"❓ ":"")+l.t;
+  [...$("dots").children].forEach((d,n)=>d.classList.toggle("on",n<=i));
+  $("box").hidden=l.b[2]-l.b[0]>95&&l.b[3]-l.b[1]>95; // the opening line is about the whole photo
+  const [x,y,X,Y]=l.b,w=X-x,h=Y-y,W=$("pan").clientWidth,H=$("pan").clientHeight;
+  Object.assign($("box").style,{left:x+"%",top:y+"%",width:w+"%",height:h+"%"});
+  // Zoom towards the text being read, but always keep all of it in view.
+  const k=Math.max(1,Math.min(1.8,92/w,70/h)),at=(c,S)=>Math.min(0,Math.max(S-S*k,S/2-c/100*S*k));
+  $("pan").style.transform=`translate(${at(x+w/2,W)}px,${at(y+h/2,H)}px) scale(${k})`;
+  $("prev").style.opacity=i?1:.35;$("next").style.opacity=i<lines.length-1?1:.35;
+}
+function icon(){
+  $("play").classList.toggle("on",state==="speaking");$("play").classList.toggle("wait",state==="loading");$("view").classList.toggle("talk",state==="speaking");
+  $("play").querySelector("use").setAttribute("href",state==="idle"||state==="paused"?"#i-play":"#i-pause");
+}
+const go=i=>{if(lines[i])from(i)};
+const wide=([x,y,X,Y])=>{const p=Math.max(1.5,(9-(Y-y))/2);return[Math.max(0,x-4),Math.max(0,y-p),Math.min(100,X+4),Math.min(100,Y+p)]};
+
+// ---- Reading the photo on the phone, then translating only the text
+async function shrink(file){
+  const url=URL.createObjectURL(file),im=new Image();
+  im.src=url;await im.decode();
+  const k=Math.min(1,2400/Math.max(im.naturalWidth,im.naturalHeight)),c=document.createElement("canvas");
+  c.width=Math.round(im.naturalWidth*k);c.height=Math.round(im.naturalHeight*k);
+  c.getContext("2d").drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(url);
+  $("photo").src=$("shot").src=c.toDataURL("image/jpeg",.7);
+  return c;
+}
+let tool;
+const reader=()=>tool??=new Promise((ok,no)=>{const s=document.createElement("script");s.src=TESS.js+"tesseract.min.js";s.onload=ok;s.onerror=()=>{tool=null;no({code:"ocr"})};document.head.append(s)});
+async function ocr(canvas){
+  await reader();
+  let w;try{w=await Tesseract.createWorker("nor",1,{workerPath:TESS.js+"worker.min.js",corePath:TESS.core,langPath:TESS.lang})}catch{throw{code:"ocr"}}
+  try{const{data}=await w.recognize(canvas,{rotateAuto:true});return sentences(data.paragraphs||[],canvas.width,canvas.height)}
+  finally{w.terminate()} // frees memory for the voice
+}
+async function translate(q,signal){
+  const out=[];
+  for(let i=0;i<q.length;i+=50){
+    let res;
+    try{res=await fetch(SERVER,{method:"POST",headers:{"Content-Type":"application/json","X-Code":code},body:JSON.stringify({q:q.slice(i,i+50)}),signal})}
+    catch(e){throw e.name==="AbortError"?e:{code:"net"}}
+    const d=await res.json().catch(()=>({}));
+    if(!res.ok||!Array.isArray(d.t))throw{code:d.error};
+    out.push(...d.t);
+  }
+  return out;
+}
+async function google(canvas,signal){
+  const found=await ocr(canvas);
+  if(!found.length)throw{code:"none"};
+  const ready=found.map(f=>({...f,...prep(f.text)})),t=await translate(ready.map(r=>r.html),signal);
+  return ready.map((r,i)=>({t:check(t[i],r.keep),b:wide(r.b),e:r.emoji,unsure:r.unsure}));
+}
+async function claude(canvas,signal){
+  const k=Math.min(1,1568/Math.max(canvas.width,canvas.height)),c=document.createElement("canvas");
+  c.width=Math.round(canvas.width*k);c.height=Math.round(canvas.height*k);c.getContext("2d").drawImage(canvas,0,0,c.width,c.height);
+  const d=c.toDataURL("image/jpeg",.85);let res,all="",stop;
+  try{
+    res=await fetch(SERVER,{method:"POST",headers:{"Content-Type":"text/plain","X-Code":code},body:d.slice(d.indexOf(",")+1),signal});
+    if(res.ok)for(const row of(await res.text()).split("\n")){
+      if(!row.startsWith("data:"))continue;const ev=JSON.parse(row.slice(5));
+      if(ev.type==="content_block_delta"&&ev.delta.type==="text_delta")all+=ev.delta.text;
+      if(ev.type==="message_delta")stop=ev.delta?.stop_reason;
+    }
+  }catch(e){throw e.name==="AbortError"?e:{code:"net"}}
+  if(!res.ok)throw{code:(await res.json().catch(()=>({}))).error};
+  if(!stop)throw{code:"claude"};
+  const out=all.split("\n").map(row=>{
+    const m=row.match(/^\D*(\d+)[\s,]+(\d+)[\s,]+(\d+)[\s,]+(\d+)\s*\|\s*([^|]*)\|\s*(.+)$/);
+    if(!m){const t=row.split("|").pop().trim();return/[\u0600-\u06FF]/.test(t)?{t:check(t,[]),b:[0,0,100,100],e:"📄"}:null}
+    let b=m.slice(1,5).map(n=>Math.min(100,+n));if(b[2]-b[0]<2||b[3]-b[1]<1)b=[0,0,100,100];
+    const e=m[5].trim();return{t:check(m[6],[]),b:wide(b),e:/[📅📆🗓]/u.test(e)?"📅":/[⏰🕐-🕧⌚⏱⏲🕰]/u.test(e)?"⏳":e||"📄"}}).filter(Boolean);
+  if(out.length&&stop!=="end_turn")out.cut=true;
+  return out;
+}
+// Orange = Claude, blue = Google. Both answers for the same photo are kept, so switching back costs nothing.
+let engine="google",photo=null,answers={};
+function pick(name){engine=name;$("bc").setAttribute("aria-pressed",name==="claude");$("bg").setAttribute("aria-pressed",name==="google");
+  $("src").textContent=name==="claude"?"Lest av Claude":"Oversatt av Google Translate"}
+async function read(){
+  const me=++run,name=engine;note();ctl?.abort();ctl=new AbortController();
+  try{
+    if(!answers[name]){
+      lines=[];show("busy");say("wait");
+      const got=await(name==="claude"?claude:google)(photo,ctl.signal);if(me!==run)return;
+      const good=got.filter(l=>l.t);if(!good.length)throw{code:"none"};
+      good.cut=got.cut;answers[name]=good;
+    }
+    lines=answers[name];show("result");draw();from(0);
+    if(lines.cut)note("Til hjelper: Slutten av teksten mangler. Ta bilde av én del om gangen.");
+  }catch(e){
+    if(me!==run||e?.name==="AbortError")return;
+    show("home");say(e?.code==="none"?"none":"fail");
+    note("Til hjelper: "+(ERR[e?.code]||"Noe gikk galt. Prøv et nytt bilde."));
+  }
+}
+async function load(file){
+  if(!file)return;
+  const me=++run;ctl?.abort();stop();note();answers={};photo=null;show("busy");
+  try{const c=await shrink(file);if(me!==run)return;photo=c;read()}
+  catch{if(me===run){show("home");say("fail");note("Til hjelper: Bildet kunne ikke åpnes. Prøv et nytt bilde.")}}
+}
+for(const[id,name]of[["bc","claude"],["bg","google"]])$(id).onclick=()=>{pick(name);if(photo)read()};
+const home=()=>{run++;photo=null;answers={};ctl?.abort();stop();note();show("home")};
+$("shoot").onclick=()=>$("fcam").click();
+$("again").onclick=()=>{home();$("fcam").click()};
+$("pick").onclick=()=>$("fpic").click();
+for(const f of["fcam","fpic"])$(f).onchange=e=>{const x=e.target.files[0];load(x);e.target.value=""};
+$("cancel").onclick=home;
+$("help").onclick=()=>{if(voice==="loading")note("Til hjelper: Stemmen lastes ned (rundt 100 MB første gang). Den starter av seg selv.");say("help")};
+$("play").onclick=()=>{
+  if(state==="paused"){state="speaking";icon();audio.play().catch(()=>from(cur))}
+  else if(state==="speaking"&&voice!=="failed"){audio.pause();state="paused";icon()}
+  else if(state!=="idle")stop();
+  else from(cur<lines.length-1?cur:0)};
+$("prev").onclick=()=>go(cur-1);$("next").onclick=()=>go(cur+1);
+$("view").onclick=e=>{ // touch a place in the photo to hear it
+  const r=$("pan").getBoundingClientRect(),X=(e.clientX-r.left)/r.width*100,Y=(e.clientY-r.top)/r.height*100;
+  let best=-1,d=1e9;lines.forEach(({b},i)=>{const q=Math.hypot(Math.max(b[0]-X,0,X-b[2]),Math.max(b[1]-Y,0,Y-b[3]));if(q<d){d=q;best=i}});go(best)};
+$("slowb").onclick=()=>{slow=!slow;$("slowb").setAttribute("aria-pressed",slow);audio.playbackRate=slow?.75:1;if(state==="idle")from(cur)};
+addEventListener("resize",()=>mark(cur));addEventListener("hashchange",()=>location.reload());
+if(!code)note("Til hjelper: "+ERR.code);
+}
+</script>
+</body>
+</html>
