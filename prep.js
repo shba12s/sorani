@@ -54,6 +54,7 @@
     ["", rx(`${B}(${DEC})\\s*(?:%|prosent\\b)`), m => "لەسەدا " + amount(m[1])],
     ["💊", rx(`${B}(${DEC})\\s*(${Object.keys(UNIT).sort((a, b) => b.length - a.length).join("|")})${E}`), m => amount(m[1]) + " " + UNIT[m[2].toLowerCase()]],
     ["📅", rx(`${B}(\\d{1,2})\\.(\\d{1,2})\\.(?!\\d)`), m => date(m[1], m[2])],
+    ["", rx("(\\d+)?\\s*([½¼¾])"), m => (m[1] ? num(m[1]) + " و " : "") + { "½": "نیو", "¼": "چارەک", "¾": "سێ چارەک" }[m[2]]],
     ["", rx(`${B}(${DEC})\\s*[-–]\\s*(${DEC})${E}`), m => amount(m[1]) + " تا " + amount(m[2])],
     ["", new RegExp("(?<![\\d.,])(\\d{1,2})\\.(?=\\s+[a-zæøå])", "gu"), m => ORD(m[1])],
     ["", rx("\\d{5,}"), m => digits(m[0])],
@@ -65,6 +66,9 @@
   function prep(text) {
     const keep = []; let emoji = "";
     text = text.replace(/[\[\]]/g, " ");
+    // Wordings that the translator gets wrong, replaced by ones with the same meaning that it gets right.
+    text = text.replace(/\bfør timen\b/gi, "før avtalen").replace(/\bikke kan komme\b/gi, "ikke kan møte opp")
+      .replace(/\binnen (?=\d{1,2}(?:\.?\s*(?:jan|feb|mar|apr|mai|jun|jul|aug|sep|okt|nov|des)|[./]\d))/gi, "senest ");
     // "hver 6. time" means every six hours; say it that way so a dose interval cannot be misheard.
     text = text.replace(/\bhver (\d{1,2})\.\s*(time|dag|uke|måned)\b/gi, (_, n, u) => `hver ${n} ${({ time: "timer", dag: "dager", uke: "uker", "måned": "måneder" })[u.toLowerCase()]}`);
     for (const [e, re, fn] of RULES)
@@ -106,19 +110,19 @@
       let cur = [];
       const flush = () => {
         const ws = cur; cur = [];
-        const text = ws.map(w => w.text).join(" ").replace(/([a-zæøå])[-­] (?=[a-zæøå])/g, "$1"), sure = ws.filter(w => w.confidence >= 60);
+        const text = ws.map(w => w.text).join(" ").replace(/([a-zæøå])[-­] (?=[a-zæøå])/g, "$1").replace(/ä/g, "å").replace(/ö/g, "ø").replace(/Ö/g, "Ø");
         if (!/[\p{L}\d]/u.test(text)) return;
         const conf = ws.reduce((s, w) => s + w.confidence, 0) / (ws.length || 1);
-        if (conf < 35 || (conf < 60 && text.replace(/[^\p{L}\d]/gu, "").length < 4)) return;
+        if (conf < 60 || (conf < 80 && text.replace(/[^\p{L}\d]/gu, "").length < 4)) return;
         const b = f => ws.map(w => w.bbox[f]);
-        out.push({ text, unsure: sure.length < ws.length * .8 || ws.some(w => /\d/.test(w.text) && w.confidence < 70),
+        out.push({ text, unsure: ws.some(w => w.confidence < (/\d/.test(w.text) ? 92 : 88)),
           b: [Math.min(...b("x0")) / W * 100, Math.min(...b("y0")) / H * 100, Math.max(...b("x1")) / W * 100, Math.max(...b("y1")) / H * 100] });
       };
       lines.forEach((l, i) => {
         l.words.forEach((w, j) => {
           cur.push(w);
           const next = l.words[j + 1] || lines[i + 1]?.words[0], cap = next && /^[\p{Lu}«"]/u.test(next.text);
-          if (cap && /[.!?:]$/.test(w.text) && !ABBR.test(w.text) && !/^\d+\.$/.test(w.text) && !(w.text.endsWith(":") && l.words[j + 1])) flush();
+          if (cap && /[.!?:]$/.test(w.text) && !ABBR.test(w.text) && !(/^\d+\.$/.test(w.text) && (cur.length === 1 || /^(?:jan|feb|mar|apr|mai|jun|jul|aug|sep|okt|nov|des)/i.test(next.text))) && !(w.text.endsWith(":") && l.words[j + 1])) flush();
           else if (cur.length >= 45 || (cur.length >= 28 && /[,;]$/.test(w.text))) flush(); // the translator takes 500 bytes
         });
         const next = lines[i + 1]?.words[0];

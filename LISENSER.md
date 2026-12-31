@@ -2,7 +2,7 @@
 
 - **Stemmen Vekol-TTS (ckb edge):** © Revge, bygget av Darvan Shvan. CC BY-NC 4.0, bare ikke-kommersiell bruk. https://huggingface.co/RevgeAI/vekol-tts-ckb-edge
   `g2p.js` og `voice.js` er omskrevet til JavaScript fra dette prosjektet og har samme lisens.
-- **Tesseract.js:** Apache-2.0. **ONNX Runtime Web:** MIT.
+- **PP-OCRv6 small** (PaddlePaddle, tekstleseren): Apache-2.0. **ONNX Runtime Web:** MIT.
 - **ckb-g2p 3.0.0** (reglene i `g2p.js`):
 
 MIT License
@@ -26,4 +26,3 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
-- **Testsiden** (`test.html`, `oversett.js`): NLLB-200 600M, Meta, CC BY-NC 4.0. Transformers.js, Apache-2.0.

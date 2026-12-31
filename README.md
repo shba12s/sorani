@@ -9,12 +9,12 @@ Ingen konto, nøkkel, server eller betaling.
 ## Slik gir du den til noen
 
 1. Send lenken.
-2. Åpne den på Wi-Fi. Stemmen lastes ned første gang, rundt 100 MB.
+2. Åpne den på Wi-Fi. Stemmen lastes ned første gang, rundt 130 MB.
 3. Velg **Del > Legg til på Hjem-skjerm**.
 
 ## Slik virker den
 
-- Teksten i bildet leses på telefonen med Tesseract. Bildet forlater ikke telefonen.
+- Teksten i bildet leses på telefonen med PP-OCRv6. Bildet forlater ikke telefonen.
 - Tall, datoer, beløp, doser og telefonnumre gjøres om til sorani på telefonen. De sendes ikke ut.
 - Resten av teksten sendes til den gratis tjenesten MyMemory for å bli oversatt.
 - Stemmen (Vekol) kjører på telefonen.

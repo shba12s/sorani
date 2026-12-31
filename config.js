@@ -1,4 +1,4 @@
 // Adresser til stemmen og tekstleseren.
 globalThis.VOICE = "https://huggingface.co/RevgeAI/vekol-tts-ckb-edge/resolve/main/";
 globalThis.ORT = "https://cdn.jsdelivr.net/npm/onnxruntime-web@1.22.0/dist/";
-globalThis.TESS = { js: "https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/", core: "https://cdn.jsdelivr.net/npm/tesseract.js-core@5.1.1", lang: "https://cdn.jsdelivr.net/npm/@tesseract.js-data/nor@1.0.0/4.0.0_best_int" };
+globalThis.OCR = { det: "https://cdn.jsdelivr.net/npm/@deepailab/ocr-detector@3.10.0/PP-OCRv6_det_small.onnx", rec: "https://cdn.jsdelivr.net/npm/@deepailab/ocr-recognizer@3.10.0/PP-OCRv6_rec_small.onnx" };

@@ -155,7 +155,7 @@ const jobs=new Map(),cache=new Map(),audio=new Audio();
 const tts=new Worker("voice.js");
 tts.onmessage=({data:d})=>{
   if(d.type==="progress")$("help").style.setProperty("--p",d.part);
-  if(d.type==="ready"){voice="ready";$("help").classList.remove("load")}
+  if(d.type==="ready"){voice="ready";wake();$("help").classList.remove("load")}
   if(d.type==="failed")broken(d.message);
   if(d.type==="wav"){const j=jobs.get(d.id);jobs.delete(d.id);d.wav?j.ok(URL.createObjectURL(new Blob([d.wav],{type:"audio/wav"}))):j.no(d.error)}
 };
@@ -225,19 +225,24 @@ const wide=([x,y,X,Y])=>{const p=Math.max(1.5,(9-(Y-y))/2);return[Math.max(0,x-4
 async function shrink(file){
   const url=URL.createObjectURL(file),im=new Image();
   im.src=url;await im.decode();
-  const k=Math.min(1,2400/Math.max(im.naturalWidth,im.naturalHeight)),c=document.createElement("canvas");
+  const k=Math.min(1,2600/Math.max(im.naturalWidth,im.naturalHeight)),c=document.createElement("canvas");
   c.width=Math.round(im.naturalWidth*k);c.height=Math.round(im.naturalHeight*k);
   c.getContext("2d").drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(url);
   $("photo").src=$("shot").src=c.toDataURL("image/jpeg",.7);
   return c;
 }
-let tool;
-const reader=()=>tool??=new Promise((ok,no)=>{const s=document.createElement("script");s.src=TESS.js+"tesseract.min.js";s.onload=ok;s.onerror=()=>{tool=null;no({code:"ocr"})};document.head.append(s)});
+// The reader is started while the camera is open and stopped after each photo, to leave memory for the voice.
+let eye;
+const wake=()=>eye??=new Worker("ocr.js");
 async function ocr(canvas){
-  await reader();
-  let w;try{w=await Tesseract.createWorker("nor",1,{workerPath:TESS.js+"worker.min.js",corePath:TESS.core,langPath:TESS.lang})}catch{throw{code:"ocr"}}
-  try{const{data}=await w.recognize(canvas,{rotateAuto:true});return sentences(data.paragraphs||[],canvas.width,canvas.height)}
-  finally{w.terminate()} // frees memory for the voice
+  const w=wake(),d=canvas.getContext("2d").getImageData(0,0,canvas.width,canvas.height).data;
+  try{
+    const p=await new Promise((ok,no)=>{
+      w.onmessage=({data:m})=>m.failed||m.error?no({code:"ocr"}):m.paragraphs&&ok(m.paragraphs);
+      w.onerror=()=>no({code:"ocr"});
+      w.postMessage({w:canvas.width,h:canvas.height,data:d},[d.buffer])});
+    return sentences(p,canvas.width,canvas.height);
+  }finally{w.terminate();if(eye===w)eye=null}
 }
 // MyMemory: free, no account and no key. 5,000 characters a day for each network.
 async function one(text,signal){
@@ -288,9 +293,9 @@ async function load(file){
   catch{if(me===run){show("home");say("fail");note("Til hjelper: Bildet kunne ikke åpnes. Prøv et nytt bilde.")}}
 }
 const home=()=>{run++;photo=null;ctl?.abort();stop();note();show("home")};
-$("shoot").onclick=()=>$("fcam").click();
-$("again").onclick=()=>{home();$("fcam").click()};
-$("pick").onclick=()=>$("fpic").click();
+$("shoot").onclick=()=>{wake();$("fcam").click()};
+$("again").onclick=()=>{home();wake();$("fcam").click()};
+$("pick").onclick=()=>{wake();$("fpic").click()};
 for(const f of["fcam","fpic"])$(f).onchange=e=>{const x=e.target.files[0];load(x);e.target.value=""};
 $("cancel").onclick=home;
 $("help").onclick=()=>{if(voice==="loading")note("Til hjelper: Stemmen lastes ned (rundt 100 MB første gang). Den starter av seg selv.");say("help")};
@@ -305,6 +310,12 @@ $("view").onclick=e=>{ // touch a place in the photo to hear it
   let best=-1,d=1e9;lines.forEach(({b},i)=>{const q=Math.hypot(Math.max(b[0]-X,0,X-b[2]),Math.max(b[1]-Y,0,Y-b[3]));if(q<d){d=q;best=i}});go(best)};
 $("slowb").onclick=()=>{slow=!slow;$("slowb").setAttribute("aria-pressed",slow);audio.playbackRate=slow?.75:1;if(state==="idle")from(cur)};
 addEventListener("resize",()=>mark(cur));
+// index.html#test runs a made-up letter through the whole app, to check that everything works.
+if(location.hash==="#test"){
+  const c=document.createElement("canvas"),x=c.getContext("2d");c.width=1200;c.height=1500;x.fillStyle="#f6f4ee";x.fillRect(0,0,1200,1500);x.fillStyle="#222";x.font="38px Arial,sans-serif";
+  ["Oslo universitetssykehus","Du har fått time hos lege 5. januar 2027 kl. 10.30.","Møt opp 15 minutter før timen.","Ta 1-2 tabletter Paracet 500 mg hver 6. time.","Betal kr 1 250,50 innen 15.02.2027.","Ring oss på 22 00 00 00 hvis du ikke kan komme."].forEach((t,i)=>x.fillText(t,80,100+i*170));
+  c.toBlob(load,"image/jpeg",.9);
+}
 }
 </script>
 </body>
