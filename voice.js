@@ -29,7 +29,7 @@ const ready = (async () => {
     get("vekol-edge-v4.onnx", (n, all) => postMessage({ type: "progress", part: Math.min(.99, n / (all || 9e7)) }))]);
   const c = JSON.parse(new TextDecoder().decode(cfg));
   vocab = c.vocab; soft = !!c.head_frames; style = npy(voice);
-  session = await ort.InferenceSession.create(new Uint8Array(model), { executionProviders: ["wasm"] });
+  session = await ort.InferenceSession.create(new Uint8Array(model), { executionProviders: ["wasm"], enableCpuMemArena: false, enableMemPattern: false });
   postMessage({ type: "ready" });
 })();
 ready.catch(e => postMessage({ type: "failed", message: String(e?.message || e) }));

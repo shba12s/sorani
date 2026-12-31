@@ -15,15 +15,9 @@ async function get(url) {
   return buf;
 }
 let det, rec, dict;
-const ready = (async () => {
-  const [d, r, t] = await Promise.all([get(self.OCR.det), get(self.OCR.rec), get("ocr-dict.txt")]);
-  dict = ["", ...new TextDecoder().decode(t).split("\n"), " "];
-  const opt = { executionProviders: ["wasm"] };
-  det = await ort.InferenceSession.create(new Uint8Array(d), opt);
-  rec = await ort.InferenceSession.create(new Uint8Array(r), opt);
-  postMessage({ ready: true });
-})();
-ready.catch(e => postMessage({ failed: String(e?.message || e) }));
+// Only one of the two models is in memory at a time.
+const opt = { executionProviders: ["wasm"], enableCpuMemArena: false, enableMemPattern: false };
+const load = async url => ort.InferenceSession.create(new Uint8Array(await get(url)), opt);
 
 // Smooth shrink (area average) or enlarge (bilinear) of the whole picture, as a BGR tensor in -1..1.
 function tensor(img, W, H) {
@@ -61,7 +55,7 @@ function rect(points) {
   return best;
 }
 async function find(img) {
-  const k = Math.min(1, 1440 / Math.max(img.w, img.h)), up = Math.max(k, Math.min(2, 640 / Math.min(img.w, img.h)) * (k < 1 ? 0 : 1)) || k;
+  const k = Math.min(1, img.side / Math.max(img.w, img.h)), up = Math.max(k, Math.min(2, 640 / Math.min(img.w, img.h)) * (k < 1 ? 0 : 1)) || k;
   const W = Math.max(32, Math.round(img.w * up / 32) * 32), H = Math.max(32, Math.round(img.h * up / 32) * 32);
   const res = await det.run({ [det.inputNames[0]]: tensor(img, W, H) }), map = res[det.outputNames[0]].data;
   const seen = new Uint8Array(W * H), boxes = [], stack = [];
@@ -103,7 +97,11 @@ async function read(img, b, flip) {
   return { chars, conf: chars.length ? sum / chars.length : 0 };
 }
 async function ocr(img) {
-  const boxes = await find(img); if (!boxes.length) return [];
+  det = await load(self.OCR.det);
+  const boxes = await find(img); await det.release(); det = null;
+  if (!boxes.length) return [];
+  dict = ["", ...new TextDecoder().decode(await get("ocr-dict.txt")).split("\n"), " "];
+  rec = await load(self.OCR.rec);
   // The page's own direction: the angle of the longest lines, in doubled angles so that -90 and 90 agree.
   let X = 0, Y = 0; for (const b of boxes) { X += Math.cos(2 * b.t) * b.l * (b.l / b.s); Y += Math.sin(2 * b.t) * b.l * (b.l / b.s); }
   const page = Math.atan2(Y, X) / 2;
@@ -144,6 +142,6 @@ async function ocr(img) {
 }
 const T0 = chars => Math.max(4, chars.length);
 onmessage = async ({ data }) => {
-  try { await ready; postMessage({ id: data.id, paragraphs: await ocr(data) }); }
+  try { postMessage({ id: data.id, paragraphs: await ocr(data) }); }
   catch (e) { postMessage({ id: data.id, error: String(e?.message || e) }); }
 };

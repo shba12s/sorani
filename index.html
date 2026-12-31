@@ -145,27 +145,49 @@ const SAY={
   unsure:"ئەم بەشە بە باشی ناخوێنرێتەوە. "
 };
 const ERR={limit:"Dagens gratisgrense for oversettelse er nådd på dette nettet. Prøv igjen i morgen.",net:"Får ikke kontakt med oversetteren. Sjekk nettet.",service:"Oversetteren svarte ikke. Prøv igjen om litt.",
-  none:"Fant ingen tekst. Ta bildet nærmere, rett ovenfra og i bedre lys.",ocr:"Tekstleseren kunne ikke lastes. Sjekk nettet."};
+  none:"Fant ingen tekst. Ta bildet nærmere, rett ovenfra og i bedre lys.",ocr:"Tekstleseren stoppet. Prøv igjen, og lukk andre apper og faner."};
 const show=v=>{for(const x of["home","busy","result"])$(x).hidden=x!==v};
 const note=t=>{$("note").textContent=t||"";$("note").hidden=!t};
 
 // ---- Voice: made on the phone by voice.js, played through one <audio> element that a tap has unlocked
 let voice="loading",nextId=0,slow=false,lines=[],cur=0,state="idle",run=0,play=0,clock,ctl;
 const jobs=new Map(),cache=new Map(),audio=new Audio();
-const tts=new Worker("voice.js");
-tts.onmessage=({data:d})=>{
-  if(d.type==="progress")$("help").style.setProperty("--p",d.part);
-  if(d.type==="ready"){voice="ready";wake();$("help").classList.remove("load")}
-  if(d.type==="failed")broken(d.message);
-  if(d.type==="wav"){const j=jobs.get(d.id);jobs.delete(d.id);d.wav?j.ok(URL.createObjectURL(new Blob([d.wav],{type:"audio/wav"}))):j.no(d.error)}
-};
-tts.onerror=e=>broken(e.message);
-function broken(why){if(voice==="failed")return;voice="failed";$("help").classList.remove("load");for(const j of jobs.values())j.no(why);jobs.clear();
-  note("Til hjelper: Stemmen kunne ikke lastes, så appen er stille. Bruk Wi-Fi og åpne siden på nytt. ("+why+")")}
+// Voice and photo reader never run at the same time: together they use more memory than an iPhone allows.
+let tts=null,tries=0;
+function startVoice(){
+  if(tts)return;
+  voice="loading";$("help").classList.add("load");
+  const w=tts=new Worker("voice.js");
+  w.onmessage=({data:d})=>{
+    if(w!==tts)return;
+    if(d.type==="progress")$("help").style.setProperty("--p",d.part);
+    if(d.type==="ready"){voice="ready";tries=0;$("help").classList.remove("load");for(const k of["wait","fail","none"])wav(SAY[k]).catch(()=>{});prefetch()}
+    if(d.type==="failed")broken(d.message);
+    if(d.type==="wav"){const j=jobs.get(d.id);if(!j)return;jobs.delete(d.id);d.wav?j.ok(URL.createObjectURL(new Blob([d.wav],{type:"audio/wav"}))):j.no(d.error)}
+  };
+  w.onerror=e=>{if(w===tts)broken(e.message)};
+}
+function stopVoice(){
+  tts?.terminate();tts=null;voice="loading";
+  for(const j of jobs.values())j.no("paused");jobs.clear();
+}
+function broken(why){
+  stopVoice();
+  if(tries++<2){setTimeout(startVoice,1500);return}
+  voice="failed";$("help").classList.remove("load");
+  note("Til hjelper: Stemmen kunne ikke lastes, så appen er stille. Bruk Wi-Fi og åpne siden på nytt. ("+why+")");
+}
 function wav(text){
-  if(!cache.has(text))cache.set(text,new Promise((ok,no)=>{if(voice==="failed")return no("voice");jobs.set(++nextId,{ok,no});tts.postMessage({id:nextId,text})}));
+  if(!cache.has(text)){
+    if(voice==="failed")return Promise.reject("voice");
+    startVoice();
+    const p=new Promise((ok,no)=>{jobs.set(++nextId,{ok,no});tts.postMessage({id:nextId,text})});
+    cache.set(text,p);p.catch(()=>cache.delete(text)); // a failure is tried again next time
+  }
   return cache.get(text);
 }
+// Stores the photo reader's files in advance, so the first photo does not wait for a download.
+async function prefetch(){try{const box=await caches.open("ocr-v6");for(const u of[OCR.det,OCR.rec])if(!await box.match(u)){const x=await fetch(u);if(x.ok)await box.put(u,x)}}catch{}}
 const SILENT="data:audio/wav;base64,UklGRiYAAABXQVZFZm10IBAAAAABAAEAwF0AAIC7AAACABAAZGF0YQIAAAAAAA==";
 let open=false;
 addEventListener("click",()=>{if(!open){open=true;audio.src=SILENT;audio.play().catch(()=>open=false)}},true);
@@ -189,10 +211,10 @@ async function from(i){
       state="speaking";icon();
       await new Promise(r=>clock=setTimeout(r,1200+lines[i].t.length*(slow?120:85)));continue}
     state="loading";icon();
-    const p=sound(words(lines[i]),()=>{state="speaking";icon()});
+    const said=()=>{state="speaking";icon()},p=sound(words(lines[i]),said).catch(e=>{if(me!==play||e?.name==="NotAllowedError"||voice==="failed")throw e;return sound(words(lines[i]),said)});
     if(lines[i+1])wav(words(lines[i+1])).catch(()=>{});
     try{if(!await p)return}
-    catch(e){if(me!==play)return;if(e?.name==="NotAllowedError"){state="idle";icon();return}if(voice!=="failed")note("Til hjelper: En setning kunne ikke leses opp. Se på teksten.")}
+    catch(e){if(me!==play)return;if(e?.name==="NotAllowedError"){state="idle";icon();return}if(voice==="failed"){i--;continue}note("Til hjelper: En setning kunne ikke leses opp. Se på teksten.")}
   }
   if(me===play){state="idle";icon()}
 }
@@ -225,49 +247,62 @@ const wide=([x,y,X,Y])=>{const p=Math.max(1.5,(9-(Y-y))/2);return[Math.max(0,x-4
 async function shrink(file){
   const url=URL.createObjectURL(file),im=new Image();
   im.src=url;await im.decode();
-  const k=Math.min(1,2600/Math.max(im.naturalWidth,im.naturalHeight)),c=document.createElement("canvas");
+  const k=Math.min(1,2100/Math.max(im.naturalWidth,im.naturalHeight)),c=document.createElement("canvas");
   c.width=Math.round(im.naturalWidth*k);c.height=Math.round(im.naturalHeight*k);
   c.getContext("2d").drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(url);
   $("photo").src=$("shot").src=c.toDataURL("image/jpeg",.7);
   return c;
 }
-// The reader is started while the camera is open and stopped after each photo, to leave memory for the voice.
-let eye;
-const wake=()=>eye??=new Worker("ocr.js");
+// The reader runs alone and is stopped after each photo. If it fails, a smaller picture is tried.
+const mem={get:()=>{try{return JSON.parse(localStorage.getItem("sorani-mem"))||{}}catch{return{}}},set:v=>{try{localStorage.setItem("sorani-mem",JSON.stringify({...mem.get(),...v}))}catch{}}};
+function look(canvas,side){
+  const k=Math.min(1,side*1.6/Math.max(canvas.width,canvas.height)),c=document.createElement("canvas");
+  c.width=Math.round(canvas.width*k);c.height=Math.round(canvas.height*k);
+  const x=c.getContext("2d",{willReadFrequently:true});x.drawImage(canvas,0,0,c.width,c.height);
+  const d=x.getImageData(0,0,c.width,c.height).data,w=new Worker("ocr.js"),W=c.width,H=c.height;c.width=c.height=0;
+  return new Promise((ok,no)=>{
+    const t=setTimeout(()=>no("tid"),90000);
+    w.onmessage=({data:m})=>{clearTimeout(t);m.error?no(m.error):ok(sentences(m.paragraphs,W,H))};
+    w.onerror=e=>{clearTimeout(t);no(e.message||"stoppet")};
+    w.postMessage({w:W,h:H,side,data:d},[d.buffer]);
+  }).finally(()=>w.terminate());
+}
 async function ocr(canvas){
-  const w=wake(),d=canvas.getContext("2d").getImageData(0,0,canvas.width,canvas.height).data;
-  try{
-    const p=await new Promise((ok,no)=>{
-      w.onmessage=({data:m})=>m.failed||m.error?no({code:"ocr"}):m.paragraphs&&ok(m.paragraphs);
-      w.onerror=()=>no({code:"ocr"});
-      w.postMessage({w:canvas.width,h:canvas.height,data:d},[d.buffer])});
-    return sentences(p,canvas.width,canvas.height);
-  }finally{w.terminate();if(eye===w)eye=null}
+  const small=mem.get().small;let why;
+  for(const side of small?[896,704]:[1120,896]){try{return await look(canvas,side)}catch(e){why=e}}
+  throw{code:"ocr",why};
 }
 // MyMemory: free, no account and no key. 5,000 characters a day for each network.
 async function one(text,signal){
   if(!/\p{L}/u.test(text))return text; // only numbers: nothing to translate
-  for(let go=0;go<2;go++){
-    let res;
-    try{res=await fetch("https://api.mymemory.translated.net/get?langpair=no|ckb&q="+encodeURIComponent(text),{signal,referrerPolicy:"no-referrer"})}
-    catch(e){if(e.name==="AbortError")throw e;if(go)throw{code:"net"};continue}
-    const d=await res.json().catch(()=>null);
-    if(res.status===429||d?.quotaFinished||String(d?.responseStatus)==="429")throw{code:"limit"};
+  if(told.has(text))return told.get(text);
+  for(let go=0;go<4;go++){
+    if(go)await new Promise(r=>setTimeout(r,800*go));
+    if(signal.aborted)throw new DOMException("","AbortError");
+    let res;const late=new AbortController(),t=setTimeout(()=>late.abort(),15000),halt=()=>late.abort();signal.addEventListener("abort",halt);
+    let d;
+    try{res=await fetch("https://api.mymemory.translated.net/get?langpair=no|ckb&q="+encodeURIComponent(text),{signal:late.signal,referrerPolicy:"no-referrer"});d=await res.json().catch(()=>null)}
+    catch{if(signal.aborted)throw new DOMException("","AbortError");why="net";continue}
+    finally{clearTimeout(t);signal.removeEventListener("abort",halt)}
+    if(d?.quotaFinished){why="limit";return null}
+    if(res.status===429||String(d?.responseStatus)==="429"){why="limit";continue} // often just too fast: wait and ask again
     // It can answer with an old text about something else, or in Kurmanji. Accept only a real Sorani translation.
     const m=d?.matches?.find?.(m=>/^ckb/i.test(m.target||"")&&m.match>=.85&&/[\u0600-\u06FF]/.test(m.translation||""));
-    if(m)return m.translation;
-    await new Promise(r=>setTimeout(r,700));
+    if(m){told.set(text,m.translation);return m.translation}
+    why="service";
   }
   return null;
 }
+let why="";const told=new Map(); // the same sentence is never asked twice
 async function translate(q,signal){
-  const out=Array(q.length);let n=0;
-  await Promise.all([1,2,3].map(async()=>{while(n<q.length){const i=n++;out[i]=await one(q[i],signal)}}));
-  if(out.every(t=>t===null))throw{code:"service"};
+  const out=Array(q.length);let n=0;why="";
+  await Promise.all([1,2].map(async()=>{while(n<q.length){const i=n++;out[i]=await one(q[i],signal)}}));
+  if(out.every(t=>t===null))throw{code:why||"service"};
   return out;
 }
 async function understand(canvas,signal){
   const found=await ocr(canvas);
+  startVoice(); // the reader is done, so there is room for the voice again
   if(!found.length)throw{code:"none"};
   const ready=found.map(f=>({...f,...prep(f.text)})),t=await translate(ready.map(r=>r.text),signal);
   return ready.map((r,i)=>({t:t[i]===null?SAY.untranslated:check(t[i],r.keep),b:wide(r.b),e:r.emoji,unsure:r.unsure}));
@@ -276,26 +311,32 @@ let photo=null;
 async function read(){
   const me=++run;ctl?.abort();ctl=new AbortController();
   try{
-    lines=[];show("busy");say("wait");
+    lines=[];show("busy");if(cache.has(SAY.wait))say("wait");stopVoice();
     const got=(await understand(photo,ctl.signal)).filter(l=>l.t);if(me!==run)return;
     if(!got.length)throw{code:"none"};
     lines=got;show("result");draw();from(0);
+    mem.set({busy:0});const miss=got.filter(l=>l.t===SAY.untranslated).length;
+    if(miss)note("Til hjelper: "+miss+" av "+got.length+" setninger ble ikke oversatt. "+(why==="limit"?ERR.limit:"Prøv igjen om litt."));
   }catch(e){
     if(me!==run||e?.name==="AbortError")return;
-    show("home");say(e?.code==="none"?"none":"fail");
-    note("Til hjelper: "+(ERR[e?.code]||"Noe gikk galt. Prøv et nytt bilde."));
+    mem.set({busy:0});startVoice();show("home");say(e?.code==="none"?"none":"fail");
+    note("Til hjelper: "+(ERR[e?.code]||"Noe gikk galt. Prøv et nytt bilde.")+(e?.why?" ("+e.why+")":e?.code?"":" ("+(e?.message||e)+")"));
   }
 }
 async function load(file){
   if(!file)return;
-  const me=++run;ctl?.abort();stop();note();photo=null;show("busy");
+  const me=++run;ctl?.abort();stop();note();photo=null;show("busy");mem.set({busy:Date.now()});
   try{const c=await shrink(file);if(me!==run)return;photo=c;read()}
-  catch{if(me===run){show("home");say("fail");note("Til hjelper: Bildet kunne ikke åpnes. Prøv et nytt bilde.")}}
+  catch{if(me===run){mem.set({busy:0});startVoice();show("home");say("fail");note("Til hjelper: Bildet kunne ikke åpnes. Prøv et nytt bilde.")}}
 }
-const home=()=>{run++;photo=null;ctl?.abort();stop();note();show("home")};
-$("shoot").onclick=()=>{wake();$("fcam").click()};
-$("again").onclick=()=>{home();wake();$("fcam").click()};
-$("pick").onclick=()=>{wake();$("fpic").click()};
+const home=()=>{run++;mem.set({busy:0});startVoice();photo=null;ctl?.abort();stop();note();show("home")};
+// The camera needs memory too, and iOS closes a heavy page behind it.
+const back=()=>{if($("busy").hidden&&!tts)startVoice()};
+for(const f of["fcam","fpic"])$(f).addEventListener("cancel",back);
+document.addEventListener("visibilitychange",()=>{if(!document.hidden)setTimeout(back,4000)});
+$("shoot").onclick=()=>{stop();stopVoice();$("fcam").click()};
+$("again").onclick=()=>{home();stopVoice();$("fcam").click()};
+$("pick").onclick=()=>{stop();stopVoice();$("fpic").click()};
 for(const f of["fcam","fpic"])$(f).onchange=e=>{const x=e.target.files[0];load(x);e.target.value=""};
 $("cancel").onclick=home;
 $("help").onclick=()=>{if(voice==="loading")note("Til hjelper: Stemmen lastes ned (rundt 100 MB første gang). Den starter av seg selv.");say("help")};
@@ -310,6 +351,9 @@ $("view").onclick=e=>{ // touch a place in the photo to hear it
   let best=-1,d=1e9;lines.forEach(({b},i)=>{const q=Math.hypot(Math.max(b[0]-X,0,X-b[2]),Math.max(b[1]-Y,0,Y-b[3]));if(q<d){d=q;best=i}});go(best)};
 $("slowb").onclick=()=>{slow=!slow;$("slowb").setAttribute("aria-pressed",slow);audio.playbackRate=slow?.75:1;if(state==="idle")from(cur)};
 addEventListener("resize",()=>mark(cur));
+// If the page was closed in the middle of a photo, the phone ran out of memory: use smaller pictures from now on.
+{const m=mem.get();if(m.busy&&Date.now()-m.busy<3e5){note(m.small?"Til hjelper: Telefonen lukket siden under lesing igjen. Lukk andre faner og apper, og prøv på nytt.":"Til hjelper: Telefonen lukket siden under lesing. Appen bruker nå mindre bilder. Prøv igjen.");mem.set({busy:0,small:true})}}
+startVoice();
 // index.html#test runs a made-up letter through the whole app, to check that everything works.
 if(location.hash==="#test"){
   const c=document.createElement("canvas"),x=c.getContext("2d");c.width=1200;c.height=1500;x.fillStyle="#f6f4ee";x.fillRect(0,0,1200,1500);x.fillStyle="#222";x.font="38px Arial,sans-serif";
