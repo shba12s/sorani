@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="no"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex"><title>Test av oversetter</title>
+<style>
+*{box-sizing:border-box}body{margin:0 auto;max-width:640px;padding:20px 16px;background:#0d2b33;color:#fff;font:17px/1.5 system-ui,sans-serif}
+h1{font-size:28px;margin:0 0 8px}p{margin:0 0 14px;color:#cfe0e4}button{font:700 18px system-ui;min-height:54px;padding:0 22px;border:0;border-radius:99px;background:#ffcf33;color:#10222a}
+button:disabled{opacity:.4}.bar{height:14px;border-radius:7px;background:#1b434d;overflow:hidden;margin:18px 0 8px}.bar i{display:block;height:100%;width:0;background:#ffcf33}
+#log{min-height:28px;font-weight:600}article{background:#fff;color:#10222a;border-radius:14px;padding:14px 16px;margin:0 0 12px}article b{display:block;font:22px/1.7 "Noto Sans Arabic",Tahoma,sans-serif}article small{color:#53666d}
+article button{min-height:44px;font-size:16px;margin-top:8px}textarea{width:100%;font:17px/1.4 system-ui;border:0;border-radius:12px;padding:12px;margin-bottom:10px}
+</style></head><body>
+<h1>Test av oversetter</h1>
+<p>Laster ned rundt 1 GB. Bruk Wi-Fi, og hold siden åpen med skjermen på.</p>
+<button id="go">Start testen</button>
+<div class="bar"><i id="fill"></i></div><div id="log" role="status">Ikke startet</div><br>
+<div id="out"></div>
+<div id="own" hidden><textarea id="txt" rows="3" aria-label="Egen norsk setning" placeholder="Skriv en egen norsk setning"></textarea><button id="tr">Oversett</button></div>
+<script>
+{
+const $=i=>document.getElementById(i),TESTS=["Du har time hos legen på mandag.","Husk å ta med deg legitimasjon.","Regningen må betales innen fredag.","Ta én tablett to ganger om dagen.","Ring oss hvis du ikke kan komme."];
+const log=t=>$("log").textContent=t,save=v=>{try{v?localStorage.setItem("oversett-test",v):localStorage.removeItem("oversett-test")}catch{}};
+let last;try{last=localStorage.getItem("oversett-test")}catch{}
+if(last)log("Siden lukket seg sist mens den holdt på med: "+last+". Da er modellen trolig for tung for denne telefonen.");
+let queue=[...TESTS],now,tts,job,t0,lock;const audio=new Audio();
+const w=new Worker("oversett.js",{type:"module"});
+const next=()=>{now=queue.shift();if(!now){save();$("tr").disabled=false;return log("Ferdig. Trykk på Hør for å høre setningene.")}log("Oversetter …");save("oversetting");w.postMessage({text:now})};
+w.onmessage=({data:d})=>{
+  if(d.type==="progress"){$("fill").style.width=Math.min(100,d.mb/9)+"%";log("Laster ned: "+Math.round(d.mb)+" MB av rundt 900")
+    if(d.mb>880){log("Starter oversetteren …");save("oppstart av oversetteren")}}
+  if(d.type==="ready"){$("fill").style.width="100%";$("own").hidden=false;$("tr").disabled=true;log("Klar etter "+Math.round((Date.now()-t0)/1000)+" sekunder");next()}
+  if(d.type==="text"){
+    const a=document.createElement("article"),n=document.createElement("small"),k=document.createElement("b"),s=document.createElement("small"),b=document.createElement("button");
+    n.textContent=now;k.textContent=d.text;k.dir="rtl";k.lang="ckb";s.textContent=d.s.toFixed(1)+" sekunder";b.textContent="Hør";b.onclick=()=>hear(d.text);a.append(n,k,s,document.createElement("br"),b);$("out").append(a);next()}
+  if(d.type==="error"){save();log("Feil: "+d.message);$("go").disabled=false}
+};
+w.onerror=e=>{save();log("Feil: "+(e.message||"kunne ikke starte"));$("go").disabled=false};
+$("go").onclick=async()=>{$("go").disabled=true;t0=Date.now();log("Starter …");save("nedlasting");w.postMessage({load:1});try{lock=await navigator.wakeLock?.request("screen")}catch{}};
+$("tr").onclick=()=>{const t=$("txt").value.trim();if(t){$("tr").disabled=true;queue=[t];next()}};
+function hear(text){
+  audio.src="data:audio/wav;base64,UklGRiYAAABXQVZFZm10IBAAAAABAAEAwF0AAIC7AAACABAAZGF0YQIAAAAAAA==";audio.play().catch(()=>{}); // unlocks sound on iPhone
+  save("stemmen sammen med oversetteren");log("Lager lyd …");
+  if(!tts){tts=new Worker("voice.js");tts.onmessage=({data:d})=>{if(d.type==="progress")log("Henter stemmen: "+Math.round(d.part*100)+" %");if(d.type==="failed"||d.error){save();log("Stemmen feilet: "+(d.message||d.error))}
+    if(d.wav){save();log("Spiller av");audio.src=URL.createObjectURL(new Blob([d.wav],{type:"audio/wav"}));audio.play().catch(e=>log("Lyden ble stoppet: "+e.name))}}}
+  tts.postMessage({id:1,text});
+}
+}
+</script></body></html>
