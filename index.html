@@ -126,7 +126,7 @@ main{padding-top:8px}
     <button id="slowb" class="side round" aria-pressed="false" aria-label="هێواشتر"><svg aria-hidden="true"><use href="#i-slow"/></svg></button>
     <button id="again" class="side round" aria-label="وێنەیەکی نوێ"><svg aria-hidden="true"><use href="#i-cam"/></svg></button><span></span>
   </div>
-  <p id="src">Oversatt av Google Translate</p>
+  <p id="src">Oversatt av MyMemory</p>
 </section>
 <p id="note" hidden></p>
 </main>
@@ -136,16 +136,15 @@ main{padding-top:8px}
 <script>
 {
 const $=i=>document.getElementById(i);
-// The Google key comes after # in the private link. Browsers never send that part to GitHub or anyone else.
-const key=decodeURIComponent(location.hash.slice(1));
 const SAY={
   help:"دوگمە سوورە گەورەکە دابگرە و وێنەی نووسینەکە بگرە. دواتر چاوەڕێ بکە، من بۆت دەخوێنمەوە.",
   wait:"تکایە کەمێک چاوەڕێ بکە.",
   none:"هیچ نووسینێکم نەبینی. تکایە لە نزیکەوە و لە شوێنێکی ڕووناک وێنەیەکی تر بگرە.",
   fail:"ببورە، کارەکە سەرکەوتوو نەبوو. تکایە دووبارە هەوڵ بدەرەوە.",
+  untranslated:"ئەم بەشە وەرنەگێڕدرا. تکایە داوای یارمەتی بکە.",
   unsure:"ئەم بەشە بە باشی ناخوێنرێتەوە. "
 };
-const ERR={nokey:"Google-nøkkelen mangler i lenken. Lyden kan testes uten.",key:"Google godtar ikke nøkkelen. Sjekk nøkkelen, begrensningene, og at Cloud Translation API og fakturering er på.",limit:"Dagens gratiskvote er brukt opp. Prøv igjen i morgen.",net:"Får ikke kontakt med Google. Sjekk nettet.",google:"Google svarte ikke. Prøv igjen.",
+const ERR={limit:"Dagens gratisgrense for oversettelse er nådd på dette nettet. Prøv igjen i morgen.",net:"Får ikke kontakt med oversetteren. Sjekk nettet.",service:"Oversetteren svarte ikke. Prøv igjen om litt.",
   none:"Fant ingen tekst. Ta bildet nærmere, rett ovenfra og i bedre lys.",ocr:"Tekstleseren kunne ikke lastes. Sjekk nettet."};
 const show=v=>{for(const x of["home","busy","result"])$(x).hidden=x!==v};
 const note=t=>{$("note").textContent=t||"";$("note").hidden=!t};
@@ -240,33 +239,40 @@ async function ocr(canvas){
   try{const{data}=await w.recognize(canvas,{rotateAuto:true});return sentences(data.paragraphs||[],canvas.width,canvas.height)}
   finally{w.terminate()} // frees memory for the voice
 }
-async function translate(q,signal){
-  const out=[];
-  for(let i=0;i<q.length;i+=50){
+// MyMemory: free, no account and no key. 5,000 characters a day for each network.
+async function one(text,signal){
+  if(!/\p{L}/u.test(text))return text; // only numbers: nothing to translate
+  for(let go=0;go<2;go++){
     let res;
-    try{res=await fetch("https://translation.googleapis.com/language/translate/v2",{method:"POST",signal,
-      headers:{"Content-Type":"application/json","X-Goog-Api-Key":key},body:JSON.stringify({q:q.slice(i,i+50),source:"no",target:"ckb",format:"html"})})}
-    catch(e){throw e.name==="AbortError"?e:{code:"net"}}
-    const d=await res.json().catch(()=>null),t=d?.data?.translations;
-    if(!res.ok||t?.length!==Math.min(50,q.length-i))
-      throw{code:res.status===429||/rate.?limit|quota|limit exceeded/i.test(JSON.stringify(d?.error||""))?"limit":res.status===400||res.status===401||res.status===403?"key":"google"};
-    out.push(...t.map(x=>x.translatedText));
+    try{res=await fetch("https://api.mymemory.translated.net/get?langpair=no|ckb&q="+encodeURIComponent(text),{signal,referrerPolicy:"no-referrer"})}
+    catch(e){if(e.name==="AbortError")throw e;if(go)throw{code:"net"};continue}
+    const d=await res.json().catch(()=>null);
+    if(res.status===429||d?.quotaFinished||String(d?.responseStatus)==="429")throw{code:"limit"};
+    // It can answer with an old text about something else, or in Kurmanji. Accept only a real Sorani translation.
+    const m=d?.matches?.find?.(m=>/^ckb/i.test(m.target||"")&&m.match>=.85&&/[\u0600-\u06FF]/.test(m.translation||""));
+    if(m)return m.translation;
+    await new Promise(r=>setTimeout(r,700));
   }
+  return null;
+}
+async function translate(q,signal){
+  const out=Array(q.length);let n=0;
+  await Promise.all([1,2,3].map(async()=>{while(n<q.length){const i=n++;out[i]=await one(q[i],signal)}}));
+  if(out.every(t=>t===null))throw{code:"service"};
   return out;
 }
-async function google(canvas,signal){
+async function understand(canvas,signal){
   const found=await ocr(canvas);
   if(!found.length)throw{code:"none"};
-  const ready=found.map(f=>({...f,...prep(f.text)})),t=await translate(ready.map(r=>r.html),signal);
-  return ready.map((r,i)=>({t:check(t[i],r.keep),b:wide(r.b),e:r.emoji,unsure:r.unsure}));
+  const ready=found.map(f=>({...f,...prep(f.text)})),t=await translate(ready.map(r=>r.text),signal);
+  return ready.map((r,i)=>({t:t[i]===null?SAY.untranslated:check(t[i],r.keep),b:wide(r.b),e:r.emoji,unsure:r.unsure}));
 }
 let photo=null;
 async function read(){
   const me=++run;ctl?.abort();ctl=new AbortController();
-  if(!key){show("home");return note("Til hjelper: "+ERR.nokey)}
   try{
     lines=[];show("busy");say("wait");
-    const got=(await google(photo,ctl.signal)).filter(l=>l.t);if(me!==run)return;
+    const got=(await understand(photo,ctl.signal)).filter(l=>l.t);if(me!==run)return;
     if(!got.length)throw{code:"none"};
     lines=got;show("result");draw();from(0);
   }catch(e){
@@ -298,8 +304,7 @@ $("view").onclick=e=>{ // touch a place in the photo to hear it
   const r=$("pan").getBoundingClientRect(),X=(e.clientX-r.left)/r.width*100,Y=(e.clientY-r.top)/r.height*100;
   let best=-1,d=1e9;lines.forEach(({b},i)=>{const q=Math.hypot(Math.max(b[0]-X,0,X-b[2]),Math.max(b[1]-Y,0,Y-b[3]));if(q<d){d=q;best=i}});go(best)};
 $("slowb").onclick=()=>{slow=!slow;$("slowb").setAttribute("aria-pressed",slow);audio.playbackRate=slow?.75:1;if(state==="idle")from(cur)};
-addEventListener("resize",()=>mark(cur));addEventListener("hashchange",()=>location.reload());
-if(!key)note("Til hjelper: "+ERR.nokey);
+addEventListener("resize",()=>mark(cur));
 }
 </script>
 </body>

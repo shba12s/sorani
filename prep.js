@@ -1,5 +1,6 @@
 // Turns OCR output into sentences, and turns every number into Sorani words BEFORE translation.
-// The words are sent as "do not translate", and check() verifies that each one came back.
+// Only a marker such as [1] is sent to the translator, so numbers never leave the phone.
+// check() puts the words back and adds any that the translation lost.
 (function (root) {
   const ONES = ["سفر","یەک","دوو","سێ","چوار","پێنج","شەش","حەوت","هەشت","نۆ","دە","یازدە","دوازدە","سێزدە","چواردە","پازدە","شازدە","حەڤدە","هەژدە","نۆزدە"];
   const TENS = ["","","بیست","سی","چل","پەنجا","شەست","حەفتا","هەشتا","نەوەد"];
@@ -60,10 +61,10 @@
   ];
   const TOPIC = [["💊", /medisin|tablett|resept|dose|dosering|kapsel|mikstur|paracet/i], ["🏥", /sykehus|lege|poliklinikk|tannlege|helsestasjon|pasient/i], ["⚠️", /viktig|advarsel|\bobs\b|frist|må ikke|fare/i],
     ["💰", /betal|faktura|beløp|regning|konto\b|gebyr/i], ["📞", /telefon|\btlf|ring oss/i], ["📍", /adresse|\w+(?:veien|gata|gate|vei)\b|oppmøte/i], ["✉️", /^(?:hei|kjære|hilsen|med vennlig)/i]];
-  const esc = s => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 
   function prep(text) {
     const keep = []; let emoji = "";
+    text = text.replace(/[\[\]]/g, " ");
     // "hver 6. time" means every six hours; say it that way so a dose interval cannot be misheard.
     text = text.replace(/\bhver (\d{1,2})\.\s*(time|dag|uke|måned)\b/gi, (_, n, u) => `hver ${n} ${({ time: "timer", dag: "dager", uke: "uker", "måned": "måneder" })[u.toLowerCase()]}`);
     for (const [e, re, fn] of RULES)
@@ -75,22 +76,23 @@
       });
     const topic = TOPIC.find(t => t[1].test(text));
     if (emoji === "💊" && !(topic && topic[0] === "💊") && !/میلیگرام|مایکرۆگرام|میلیلیتر/.test(keep.join())) emoji = "";
-    const html = esc(text).replace(/\uE000([\uE100-\uF8FF])\uE001/g, (_, c) => `<span translate="no">${keep[c.charCodeAt(0) - 0xE100]}</span>`).replace(/\s+/g, " ").replace(/<\/span> (?=[.,;:!?)])/g, "</span>").trim();
-    return { html, keep, emoji: emoji || (topic ? topic[0] : "📄") };
+    // Number the markers in reading order, so that a dose and a count cannot trade places.
+    const order = [];
+    const plain = text.replace(/\uE000([\uE100-\uF8FF])\uE001/g, (_, c) => `[${order.push(keep[c.charCodeAt(0) - 0xE100])}]`).replace(/\s+/g, " ").replace(/\] (?=[.,;:!?)])/g, "]").trim();
+    return { text: plain, keep: order, emoji: emoji || (topic ? topic[0] : "📄") };
   }
 
   const LATIN = [["sch","ش"],["skj","ش"],["sj","ش"],["sh","ش"],["ch","چ"],["th","ت"],["ck","ک"],["ph","ف"],["aa","ۆ"]];
   const LET = { a:"ا",b:"ب",c:"ک",d:"د",e:"ێ",f:"ف",g:"گ",h:"ه",i:"ی",j:"ی",k:"ک",l:"ل",m:"م",n:"ن",o:"ۆ",p:"پ",q:"ک",r:"ر",s:"س",t:"ت",u:"و",v:"ڤ",w:"ڤ",x:"کس",y:"ی",z:"ز","æ":"ێ","ø":"ۆ","å":"ۆ","é":"ێ" };
   const latin = w => { w = w.toLowerCase(); for (const [a, b] of LATIN) w = w.split(a).join(b); return [...w].map(c => LET[c] ?? (/[a-z\u00C0-\u024F]/.test(c) ? "" : c)).join(""); };
-  const squash = s => s.replace(/[\s\u200B-\u200F،,.]/g, "").replace(/ھ/g, "ه").replace(/ي/g, "ی").replace(/ك/g, "ک");
-
   // Final text for the voice. Any number the translation lost is added at the end, never dropped.
-  function check(html, keep) {
-    let t = html.replace(/<[^>]*>/g, "").replace(/&#(\d+);/g, (_, n) => String.fromCodePoint(+n)).replace(/&quot;/g, '"').replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&").trim();
-    let rest = squash(t); const lost = [];
-    for (const k of [...keep].sort((a, b) => b.length - a.length)) { const q = squash(k), i = rest.indexOf(q); if (i < 0) lost.push(k); else rest = rest.slice(0, i) + "|" + rest.slice(i + q.length); }
-    t = t.replace(/[٠-٩]/g, c => c.charCodeAt(0) - 0x660).replace(/[۰-۹]/g, c => c.charCodeAt(0) - 0x6F0)
-      .replace(/\d+/g, d => " " + (d.length > 4 ? digits(d) : whole(d)) + " ").replace(/[A-Za-z\u00C0-\u024F]+/g, latin).replace(/\s+/g, " ").trim();
+  const western = s => s.replace(/[٠-٩]/g, c => c.charCodeAt(0) - 0x660).replace(/[۰-۹]/g, c => c.charCodeAt(0) - 0x6F0);
+  function check(text, keep) {
+    const used = new Set();
+    let t = western(text.replace(/<[^>]*>/g, "").replace(/&#0?39;/g, "'").replace(/&quot;/g, '"').replace(/&amp;/g, "&"))
+      .replace(/[\[［]\s*(\d+)\s*[\]］]/g, (_, n) => { const k = keep[n - 1]; if (!k) return " "; used.add(+n); return ` ${k} `; });
+    const lost = keep.filter((_, i) => !used.has(i + 1));
+    t = t.replace(/\d+/g, d => " " + (d.length > 4 ? digits(d) : whole(d)) + " ").replace(/[A-Za-z\u00C0-\u024F]+/g, latin).replace(/\s+/g, " ").replace(/ (?=[.،؛:؟!])/g, "").trim();
     return lost.length ? t.replace(/[.\s]+$/, "") + "، ژمارە: " + lost.join("، ") + "." : t;
   }
 
@@ -117,7 +119,7 @@
           cur.push(w);
           const next = l.words[j + 1] || lines[i + 1]?.words[0], cap = next && /^[\p{Lu}«"]/u.test(next.text);
           if (cap && /[.!?:]$/.test(w.text) && !ABBR.test(w.text) && !/^\d+\.$/.test(w.text) && !(w.text.endsWith(":") && l.words[j + 1])) flush();
-          else if (cur.length >= 28 && /[,;]$/.test(w.text)) flush();
+          else if (cur.length >= 45 || (cur.length >= 28 && /[,;]$/.test(w.text))) flush(); // the translator takes 500 bytes
         });
         const next = lines[i + 1]?.words[0];
         if (next && /^[\p{Lu}\d]/u.test(next.text) && l.bbox.x1 - left < (right - left) * .7) flush();

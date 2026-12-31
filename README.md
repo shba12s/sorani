@@ -2,41 +2,30 @@
 
 Ta bilde av en norsk tekst. Appen lyser opp stedet på bildet og leser det opp på sorani.
 
+**Åpne:** https://shba12s.github.io/sorani/ (Safari på iPhone, iOS 16.4 eller nyere, eller Chrome på Android)
+
+Ingen konto, nøkkel, server eller betaling.
+
+## Slik gir du den til noen
+
+1. Send lenken.
+2. Åpne den på Wi-Fi. Stemmen lastes ned første gang, rundt 100 MB.
+3. Velg **Del > Legg til på Hjem-skjerm**.
+
+## Slik virker den
+
 - Teksten i bildet leses på telefonen med Tesseract. Bildet forlater ikke telefonen.
-- Bare teksten sendes til Google Translate.
+- Tall, datoer, beløp, doser og telefonnumre gjøres om til sorani på telefonen. De sendes ikke ut.
+- Resten av teksten sendes til den gratis tjenesten MyMemory for å bli oversatt.
 - Stemmen (Vekol) kjører på telefonen.
-- Krever iPhone med iOS 16.4 eller nyere, eller en nyere Android-telefon.
 
-## Del 1: Test lyden først (gratis, ingen nøkler)
+## Personvern
 
-1. Lag et nytt **offentlig** repository på https://github.com, for eksempel `sorani`.
-2. Velg **Add file > Upload files** og last opp: `index.html`, `config.js`, `prep.js`, `g2p.js`, `voice.js`, `ikon.png` og `LISENSER.md`.
-3. Velg **Settings > Pages > Deploy from a branch > main > / (root) > Save**. Vent et par minutter.
-4. Åpne `https://DITTNAVN.github.io/sorani/` på iPhonen, på Wi-Fi.
-5. Vent til den gule ringen rundt høyttaleren er ferdig (rundt 100 MB første gang). Trykk på høyttaleren.
-
-Er stemmen god og rask nok? Gå videre. Hvis ikke, stopp her. Du har ikke brukt penger.
-
-## Del 2: Google-nøkkel
-
-1. Lag et prosjekt på https://console.cloud.google.com og slå på **Cloud Translation API**. Google krever trolig et betalingskort.
-2. **Quotas** for Cloud Translation API: sett tegn per dag til 15 000. Gjør dette før du deler lenken. Da holder du deg under 500 000 tegn i måneden.
-3. **APIs & Services > Credentials > Create credentials > API key**. Begrens nøkkelen til:
-   - Websites: `https://shba12s.github.io/*`
-   - API: Cloud Translation API
-
-Nøkkelen skal aldri ligge på GitHub.
-
-## Del 3: Gi appen til venner
-
-Send denne lenken privat, med nøkkelen din til slutt:
-
-    https://shba12s.github.io/sorani/#GOOGLE-NØKKELEN
-
-De åpner den i Safari og velger **Del > Legg til på Hjem-skjerm**. Den som har hele lenken, kan bruke av kvoten din. Kommer den på avveie, sletter du nøkkelen og lager en ny.
+Navn, adresser og annet innhold i teksten sendes til MyMemory, som er en åpen oversettelsestjeneste. Ikke bruk appen på svært private brev, for eksempel om helse, asyl eller straffesaker.
 
 ## Begrensninger
 
+- MyMemory er gratis for 5 000 tegn per dag, omtrent 3-5 brev.
 - Best på tydelig, trykt norsk tekst. Håndskrift virker dårlig.
-- Uklare steder merkes med ❓, og stemmen sier at stedet er vanskelig å lese. Feil kan likevel slippe gjennom.
+- Uklare steder merkes med ❓. Feil kan likevel slippe gjennom.
 - La alltid noen dobbeltsjekke medisin, penger og frister.
