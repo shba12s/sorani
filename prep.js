@@ -107,6 +107,7 @@
     for (const p of paragraphs) {
       const lines = p.lines.map(l => ({ ...l, words: l.words.filter(w => w.text.trim()) })).filter(l => l.words.length);
       const right = Math.max(0, ...lines.map(l => l.bbox.x1)), left = Math.min(Infinity, ...lines.map(l => l.bbox.x0));
+      const list = lines.length > 1 && lines.every(l => /^[\p{Lu}\d]/u.test(l.words[0].text)); // signs, labels and forms: every line stands alone
       let cur = [];
       const flush = () => {
         const ws = cur; cur = [];
@@ -126,7 +127,7 @@
           else if (cur.length >= 45 || (cur.length >= 28 && /[,;]$/.test(w.text))) flush(); // the translator takes 500 bytes
         });
         const next = lines[i + 1]?.words[0];
-        if (next && /^[\p{Lu}\d]/u.test(next.text) && l.bbox.x1 - left < (right - left) * .7) flush();
+        if (next && /^[\p{Lu}\d]/u.test(next.text) && (list || l.bbox.x1 - left < (right - left) * .7)) flush();
       });
       flush();
     }
