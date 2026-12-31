@@ -2,9 +2,8 @@
 
 Ta bilde av en norsk tekst. Appen lyser opp stedet på bildet og leser det opp på sorani.
 
-- Teksten i bildet leses på telefonen med Tesseract. Med blå knapp forlater bildet ikke telefonen.
-- Med blå knapp sendes bare teksten via Cloudflare til Google Translate.
-- **Blå knapp (G) = Google**, standard. **Oransje knapp (C) = Claude**, til sammenligning. Med oransje sendes **hele bildet** til Anthropic, og hvert nytt bilde koster litt.
+- Teksten i bildet leses på telefonen med Tesseract. Bildet forlater ikke telefonen.
+- Bare teksten sendes til Google Translate.
 - Stemmen (Vekol) kjører på telefonen.
 - Krever iPhone med iOS 16.4 eller nyere, eller en nyere Android-telefon.
 
@@ -18,40 +17,23 @@ Ta bilde av en norsk tekst. Appen lyser opp stedet på bildet og leser det opp p
 
 Er stemmen god og rask nok? Gå videre. Hvis ikke, stopp her. Du har ikke brukt penger.
 
-## Del 2: Google Translate
+## Del 2: Google-nøkkel
 
-1. Lag et prosjekt på https://console.cloud.google.com og slå på **Cloud Translation API**. Google kan be om betalingskort.
-2. Under **APIs & Services > Credentials**: lag en API-nøkkel og begrens den til Cloud Translation API.
-3. Under **Quotas** for Cloud Translation API: sett en lav grense for tegn per dag, for eksempel 15 000. Da holder du deg under 500 000 tegn i måneden.
+1. Lag et prosjekt på https://console.cloud.google.com og slå på **Cloud Translation API**. Google krever trolig et betalingskort.
+2. **Quotas** for Cloud Translation API: sett tegn per dag til 15 000. Gjør dette før du deler lenken. Da holder du deg under 500 000 tegn i måneden.
+3. **APIs & Services > Credentials > Create credentials > API key**. Begrens nøkkelen til:
+   - Websites: `https://shba12s.github.io/*`
+   - API: Cloud Translation API
 
-## Del 3: Server hos Cloudflare
+Nøkkelen skal aldri ligge på GitHub.
 
-1. Lag en gratis konto på https://dash.cloudflare.com og lag en ny **Worker**.
-2. Åpne kodeeditoren, slett alt, lim inn `server/worker.js` og trykk **Deploy**.
-3. Legg inn under **Settings > Variables and Secrets**:
+## Del 3: Gi appen til venner
 
-| Navn | Type | Verdi |
-|---|---|---|
-| `GOOGLE_KEY` | Secret | Google-nøkkelen |
-| `ANTHROPIC_KEY` | Secret | Valgfri. Nøkkel fra https://platform.claude.com, bare for oransje knapp. Sett en lav månedlig grense. |
-| `ACCESS_CODE` | Secret | En lang kode du finner på, minst 20 bokstaver og tall |
-| `ALLOWED_ORIGIN` | Text | `https://DITTNAVN.github.io` (uten skråstrek til slutt) |
+Send denne lenken privat, med nøkkelen din til slutt:
 
-4. Lim Worker-adressen inn i `config.js` på GitHub, der det står `BYTT-MEG`.
+    https://shba12s.github.io/sorani/#GOOGLE-NØKKELEN
 
-Nøklene og koden skal aldri ligge på GitHub.
-
-## Del 4: Gi den til venner
-
-Send denne lenken, med din egen kode til slutt:
-
-    https://DITTNAVN.github.io/sorani/#DIN-KODE
-
-De åpner den i Safari og velger **Del > Legg til på Hjem-skjerm**. Stemmen lastes ned én gang til for ikonet. Den som har hele lenken, bruker av kvoten din. Bytt `ACCESS_CODE` hvis lenken kommer på avveie.
-
-## Sammenligne Claude og Google
-
-Ta bilde av et brev. Trykk på **C** eller **G** øverst for å høre det samme bildet med den andre. Svarene huskes til du tar et nytt bilde, så du betaler ikke på nytt når du bytter fram og tilbake.
+De åpner den i Safari og velger **Del > Legg til på Hjem-skjerm**. Den som har hele lenken, kan bruke av kvoten din. Kommer den på avveie, sletter du nøkkelen og lager en ny.
 
 ## Begrensninger
 

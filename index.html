@@ -6,7 +6,7 @@
 <link rel="apple-touch-icon" href="ikon.png">
 <title>Bilde til sorani</title>
 <meta name="robots" content="noindex">
-<meta name="referrer" content="no-referrer">
+<meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Sorani">
 <style>
@@ -47,9 +47,6 @@ section{flex:1;display:flex;flex-direction:column;align-items:center;justify-con
 header{display:flex;align-items:center;gap:16px;direction:ltr}
 h1{flex:1;margin:0;font-size:30px;line-height:1.25;font-weight:700;text-align:right}
 h1 small{display:block;font:500 15px/1.4 system-ui,sans-serif;color:#a9c3ca}
-#eng{display:flex;direction:ltr;background:#1b434d;border-radius:99px;padding:5px;gap:4px}
-#eng button{width:46px;height:46px;font:700 20px system-ui,sans-serif;color:#cfe0e4}
-#bc[aria-pressed=true]{background:#f28c28;color:var(--ink)}#bg[aria-pressed=true]{background:#5aa2ff;color:var(--ink)}
 .foot{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;width:100%;direction:ltr}
 .foot>:last-child{justify-self:end}
 #src{font:13px system-ui,sans-serif;color:#a9c3ca;margin:0;direction:ltr}
@@ -64,7 +61,8 @@ h1 small{display:block;font:500 15px/1.4 system-ui,sans-serif;color:#a9c3ca}
 .hint{display:flex;align-items:center;gap:14px;direction:ltr;color:#a9c3ca}
 .hint svg{width:42px;height:42px}
 .hint svg.a{width:18px;height:18px}
-#shoot{width:min(68vw,42vh,300px);min-width:180px;aspect-ratio:1;background:var(--red);color:#fff;padding:14%;box-shadow:0 0 0 10px #fff,0 14px 40px 10px rgba(0,0,0,.35)}
+#shoot{width:min(68vw,42vh,300px);min-width:180px;aspect-ratio:1;background:var(--red);color:#fff;padding:0;box-shadow:0 0 0 10px #fff,0 14px 40px 10px rgba(0,0,0,.35)}
+#shoot svg{width:60%;height:60%}
 #pick{width:80px;height:80px;background:#fff;padding:16px}
 </style>
 <section id="home">
@@ -74,7 +72,7 @@ h1 small{display:block;font:500 15px/1.4 system-ui,sans-serif;color:#a9c3ca}
     <svg><use href="#i-spk"/></svg>
   </div>
   <button id="shoot" class="round" aria-label="وێنە بگرە"><svg aria-hidden="true"><use href="#i-cam"/></svg></button>
-  <div class="foot"><span></span><button id="pick" class="round" aria-label="وێنەیەک هەڵبژێرە"><svg aria-hidden="true"><use href="#i-pic"/></svg></button><div id="eng"><button id="bc" class="round" aria-label="Claude" aria-pressed="false">C</button><button id="bg" class="round" aria-label="Google" aria-pressed="true">G</button></div></div>
+  <div><button id="pick" class="round" aria-label="وێنەیەک هەڵبژێرە"><svg aria-hidden="true"><use href="#i-pic"/></svg></button></div>
 </section>
 <input id="fcam" type="file" accept="image/*" capture="environment" hidden>
 <input id="fpic" type="file" accept="image/*" hidden>
@@ -126,7 +124,7 @@ main{padding-top:8px}
   </div>
   <div class="foot">
     <button id="slowb" class="side round" aria-pressed="false" aria-label="هێواشتر"><svg aria-hidden="true"><use href="#i-slow"/></svg></button>
-    <button id="again" class="side round" aria-label="وێنەیەکی نوێ"><svg aria-hidden="true"><use href="#i-cam"/></svg></button><span id="spot"></span>
+    <button id="again" class="side round" aria-label="وێنەیەکی نوێ"><svg aria-hidden="true"><use href="#i-cam"/></svg></button><span></span>
   </div>
   <p id="src">Oversatt av Google Translate</p>
 </section>
@@ -138,8 +136,8 @@ main{padding-top:8px}
 <script>
 {
 const $=i=>document.getElementById(i);
-// The access code comes after # in the address, so it stays with the icon on the Home Screen.
-const code=decodeURIComponent(location.hash.slice(1));
+// The Google key comes after # in the private link. Browsers never send that part to GitHub or anyone else.
+const key=decodeURIComponent(location.hash.slice(1));
 const SAY={
   help:"دوگمە سوورە گەورەکە دابگرە و وێنەی نووسینەکە بگرە. دواتر چاوەڕێ بکە، من بۆت دەخوێنمەوە.",
   wait:"تکایە کەمێک چاوەڕێ بکە.",
@@ -147,12 +145,9 @@ const SAY={
   fail:"ببورە، کارەکە سەرکەوتوو نەبوو. تکایە دووبارە هەوڵ بدەرەوە.",
   unsure:"ئەم بەشە بە باشی ناخوێنرێتەوە. "
 };
-const ERR={nogoogle:"GOOGLE_KEY mangler hos Cloudflare.",noclaude:"ANTHROPIC_KEY mangler hos Cloudflare, så den oransje knappen virker ikke ennå.",claudekey:"Claude-nøkkelen virker ikke.",claudelimit:"Grensen for Claude er nådd. Prøv igjen senere.",claude:"Claude svarte ikke. Prøv igjen.",size:"Bildet er for stort.",
-  code:"Koden i lenken er feil eller mangler. Lyden kan testes uten kode.",origin:"Serveren godtar ikke denne nettsiden. Sjekk ALLOWED_ORIGIN.",setup:"Serveren mangler innstillinger hos Cloudflare.",
-  key:"Google-nøkkelen virker ikke, eller Cloud Translation API er ikke slått på.",limit:"Google-kvoten er brukt opp. Prøv igjen senere.",net:"Får ikke kontakt med serveren. Sjekk nettet og config.js.",
+const ERR={nokey:"Google-nøkkelen mangler i lenken. Lyden kan testes uten.",key:"Google godtar ikke nøkkelen. Sjekk nøkkelen, begrensningene, og at Cloud Translation API og fakturering er på.",limit:"Dagens gratiskvote er brukt opp. Prøv igjen i morgen.",net:"Får ikke kontakt med Google. Sjekk nettet.",google:"Google svarte ikke. Prøv igjen.",
   none:"Fant ingen tekst. Ta bildet nærmere, rett ovenfra og i bedre lys.",ocr:"Tekstleseren kunne ikke lastes. Sjekk nettet."};
-const homeSpot=$("pick").parentElement;
-const show=v=>{for(const x of["home","busy","result"])$(x).hidden=x!==v;(v==="result"?$("spot"):homeSpot).append($("eng"))};
+const show=v=>{for(const x of["home","busy","result"])$(x).hidden=x!==v};
 const note=t=>{$("note").textContent=t||"";$("note").hidden=!t};
 
 // ---- Voice: made on the phone by voice.js, played through one <audio> element that a tap has unlocked
@@ -249,11 +244,13 @@ async function translate(q,signal){
   const out=[];
   for(let i=0;i<q.length;i+=50){
     let res;
-    try{res=await fetch(SERVER,{method:"POST",headers:{"Content-Type":"application/json","X-Code":code},body:JSON.stringify({q:q.slice(i,i+50)}),signal})}
+    try{res=await fetch("https://translation.googleapis.com/language/translate/v2",{method:"POST",signal,
+      headers:{"Content-Type":"application/json","X-Goog-Api-Key":key},body:JSON.stringify({q:q.slice(i,i+50),source:"no",target:"ckb",format:"html"})})}
     catch(e){throw e.name==="AbortError"?e:{code:"net"}}
-    const d=await res.json().catch(()=>({}));
-    if(!res.ok||!Array.isArray(d.t))throw{code:d.error};
-    out.push(...d.t);
+    const d=await res.json().catch(()=>null),t=d?.data?.translations;
+    if(!res.ok||t?.length!==Math.min(50,q.length-i))
+      throw{code:res.status===429||/rate.?limit|quota|limit exceeded/i.test(JSON.stringify(d?.error||""))?"limit":res.status===400||res.status===401||res.status===403?"key":"google"};
+    out.push(...t.map(x=>x.translatedText));
   }
   return out;
 }
@@ -263,43 +260,15 @@ async function google(canvas,signal){
   const ready=found.map(f=>({...f,...prep(f.text)})),t=await translate(ready.map(r=>r.html),signal);
   return ready.map((r,i)=>({t:check(t[i],r.keep),b:wide(r.b),e:r.emoji,unsure:r.unsure}));
 }
-async function claude(canvas,signal){
-  const k=Math.min(1,1568/Math.max(canvas.width,canvas.height)),c=document.createElement("canvas");
-  c.width=Math.round(canvas.width*k);c.height=Math.round(canvas.height*k);c.getContext("2d").drawImage(canvas,0,0,c.width,c.height);
-  const d=c.toDataURL("image/jpeg",.85);let res,all="",stop;
-  try{
-    res=await fetch(SERVER,{method:"POST",headers:{"Content-Type":"text/plain","X-Code":code},body:d.slice(d.indexOf(",")+1),signal});
-    if(res.ok)for(const row of(await res.text()).split("\n")){
-      if(!row.startsWith("data:"))continue;const ev=JSON.parse(row.slice(5));
-      if(ev.type==="content_block_delta"&&ev.delta.type==="text_delta")all+=ev.delta.text;
-      if(ev.type==="message_delta")stop=ev.delta?.stop_reason;
-    }
-  }catch(e){throw e.name==="AbortError"?e:{code:"net"}}
-  if(!res.ok)throw{code:(await res.json().catch(()=>({}))).error};
-  if(!stop)throw{code:"claude"};
-  const out=all.split("\n").map(row=>{
-    const m=row.match(/^\D*(\d+)[\s,]+(\d+)[\s,]+(\d+)[\s,]+(\d+)\s*\|\s*([^|]*)\|\s*(.+)$/);
-    if(!m){const t=row.split("|").pop().trim();return/[\u0600-\u06FF]/.test(t)?{t:check(t,[]),b:[0,0,100,100],e:"📄"}:null}
-    let b=m.slice(1,5).map(n=>Math.min(100,+n));if(b[2]-b[0]<2||b[3]-b[1]<1)b=[0,0,100,100];
-    const e=m[5].trim();return{t:check(m[6],[]),b:wide(b),e:/[📅📆🗓]/u.test(e)?"📅":/[⏰🕐-🕧⌚⏱⏲🕰]/u.test(e)?"⏳":e||"📄"}}).filter(Boolean);
-  if(out.length&&stop!=="end_turn")out.cut=true;
-  return out;
-}
-// Orange = Claude, blue = Google. Both answers for the same photo are kept, so switching back costs nothing.
-let engine="google",photo=null,answers={};
-function pick(name){engine=name;$("bc").setAttribute("aria-pressed",name==="claude");$("bg").setAttribute("aria-pressed",name==="google");
-  $("src").textContent=name==="claude"?"Lest av Claude":"Oversatt av Google Translate"}
+let photo=null;
 async function read(){
-  const me=++run,name=engine;note();ctl?.abort();ctl=new AbortController();
+  const me=++run;ctl?.abort();ctl=new AbortController();
+  if(!key){show("home");return note("Til hjelper: "+ERR.nokey)}
   try{
-    if(!answers[name]){
-      lines=[];show("busy");say("wait");
-      const got=await(name==="claude"?claude:google)(photo,ctl.signal);if(me!==run)return;
-      const good=got.filter(l=>l.t);if(!good.length)throw{code:"none"};
-      good.cut=got.cut;answers[name]=good;
-    }
-    lines=answers[name];show("result");draw();from(0);
-    if(lines.cut)note("Til hjelper: Slutten av teksten mangler. Ta bilde av én del om gangen.");
+    lines=[];show("busy");say("wait");
+    const got=(await google(photo,ctl.signal)).filter(l=>l.t);if(me!==run)return;
+    if(!got.length)throw{code:"none"};
+    lines=got;show("result");draw();from(0);
   }catch(e){
     if(me!==run||e?.name==="AbortError")return;
     show("home");say(e?.code==="none"?"none":"fail");
@@ -308,12 +277,11 @@ async function read(){
 }
 async function load(file){
   if(!file)return;
-  const me=++run;ctl?.abort();stop();note();answers={};photo=null;show("busy");
+  const me=++run;ctl?.abort();stop();note();photo=null;show("busy");
   try{const c=await shrink(file);if(me!==run)return;photo=c;read()}
   catch{if(me===run){show("home");say("fail");note("Til hjelper: Bildet kunne ikke åpnes. Prøv et nytt bilde.")}}
 }
-for(const[id,name]of[["bc","claude"],["bg","google"]])$(id).onclick=()=>{pick(name);if(photo)read()};
-const home=()=>{run++;photo=null;answers={};ctl?.abort();stop();note();show("home")};
+const home=()=>{run++;photo=null;ctl?.abort();stop();note();show("home")};
 $("shoot").onclick=()=>$("fcam").click();
 $("again").onclick=()=>{home();$("fcam").click()};
 $("pick").onclick=()=>$("fpic").click();
@@ -331,7 +299,7 @@ $("view").onclick=e=>{ // touch a place in the photo to hear it
   let best=-1,d=1e9;lines.forEach(({b},i)=>{const q=Math.hypot(Math.max(b[0]-X,0,X-b[2]),Math.max(b[1]-Y,0,Y-b[3]));if(q<d){d=q;best=i}});go(best)};
 $("slowb").onclick=()=>{slow=!slow;$("slowb").setAttribute("aria-pressed",slow);audio.playbackRate=slow?.75:1;if(state==="idle")from(cur)};
 addEventListener("resize",()=>mark(cur));addEventListener("hashchange",()=>location.reload());
-if(!code)note("Til hjelper: "+ERR.code);
+if(!key)note("Til hjelper: "+ERR.nokey);
 }
 </script>
 </body>
